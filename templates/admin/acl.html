@@ -129,8 +129,6 @@
     }
 
     for (const p of items) {
-      // ✅ хотим email. Если бэк отдаёт user_email — используем его.
-      // Если нет — делаем fallback: покажем user_id.
       const email = p.user_email || p.email || null;
 
       const el = document.createElement("div");

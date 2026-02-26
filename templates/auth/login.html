@@ -25,12 +25,8 @@
 
 {% block scripts %}
 <script>
-  // refresh хранится в HttpOnly cookie — JS его НЕ читает.
-  // Поэтому здесь сохраняем только access.
-
   const msg = document.getElementById("msg");
 
-  // (опционально) если уже есть access — можно сразу в профиль
   if (getAccess()) {
     window.location.href = "/profile/";
   }

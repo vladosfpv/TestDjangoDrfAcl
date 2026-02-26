@@ -2,12 +2,12 @@
 
 ## 📌 Описание проекта
 
-Проект представляет собой backend‑приложение на Django + DRF с реализацией:
+Backend-приложение на Django + DRF с реализацией:
 
 -   JWT-аутентификации (access + refresh)
 -   Мягкого удаления пользователей
 -   Object-Level ACL (Access Control List)
--   Разграничения прав доступа 401 / 403
+-   Корректного разграничения 401 / 403
 -   Административного управления правами
 -   Docker-развертывания
 
@@ -24,7 +24,9 @@
 -   **Access Control List (ACL)** --- индивидуальные права на каждый
     документ
 
-## Сущности
+------------------------------------------------------------------------
+
+## 📦 Сущности
 
 ### User
 
@@ -34,11 +36,12 @@
 -   first_name
 -   last_name
 -   middle_name
--   email
 -   is_active
 -   password_hash
 -   created_at
 -   updated_at
+
+------------------------------------------------------------------------
 
 ### Document
 
@@ -49,6 +52,8 @@
 -   created_at
 -   updated_at
 
+------------------------------------------------------------------------
+
 ### DocumentPermission (ACL)
 
 -   document → Document
@@ -57,7 +62,7 @@
 -   can_update (bool)
 -   can_delete (bool)
 -   created_at
--   уникальность пары (document, user)
+-   уникальность пары `(document, user)`
 
 ------------------------------------------------------------------------
 
@@ -69,13 +74,13 @@
 2.  Если роль `admin` → полный доступ
 3.  Если пользователь владелец документа → полный доступ
 4.  Иначе проверяется ACL-запись:
-    -   GET → требуется can_read
-    -   PATCH → требуется can_update
-    -   DELETE → требуется can_delete
+    -   GET → требуется `can_read`
+    -   PATCH → требуется `can_update`
+    -   DELETE → требуется `can_delete`
 5.  Если права отсутствуют → **403**
 
-6. Если can_update или can_delete = True, автоматически
-включается can_read
+Дополнительно: - Если `can_update` или `can_delete = True`,
+автоматически включается `can_read`
 
 ------------------------------------------------------------------------
 
@@ -85,17 +90,20 @@
 
 ### Запуск
 
+``` bash
 docker compose up --build
+```
 
-Автоматически заполняется БД тестовыми данными, выполняются миграции и выполняется runserver
+Автоматически выполняются миграции, заполняются тестовые данные и
+запускается сервер.
 
-Тестовые аккаунты будут доступны после запуска контейнера:
+### Тестовые аккаунты
 
-admin@test.com : admin12345
-user1@test.com : user12345
+admin@test.com : admin12345\
+user1@test.com : user12345\
 user2@test.com : user12345
 
-Приложение будет доступно на:
+Приложение будет доступно по адресу:
 
 http://localhost:8000/register
 
@@ -105,16 +113,22 @@ http://localhost:8000/register
 
 ### Установка зависимостей
 
+``` bash
 pip install -r requirements.txt
+```
 
 ### Миграции
 
+``` bash
 python manage.py makemigrations
 python manage.py migrate
+```
 
 ### Запуск
 
+``` bash
 python manage.py runserver
+```
 
 ------------------------------------------------------------------------
 
@@ -122,39 +136,39 @@ python manage.py runserver
 
 ## Аутентификация
 
-POST /api/register
-POST /api/login
-POST /api/logout
+POST /api/register\
+POST /api/login\
+POST /api/logout\
 POST /api/refresh
 
 ## Пользователь
 
-GET /api/me
-PATCH /api/me
+GET /api/me\
+PATCH /api/me\
 DELETE /api/me
 
 ## Документы
 
-GET /api/documents/
-POST /api/documents/
-GET /api/documents/`<id>`{=html}/
-PATCH /api/documents/`<id>`{=html}/
+GET /api/documents/\
+POST /api/documents/\
+GET /api/documents/`<id>`{=html}/\
+PATCH /api/documents/`<id>`{=html}/\
 DELETE /api/documents/`<id>`{=html}/
 
 ## ACL (admin only)
 
-GET /api/document-permissions/?document=`<id>`{=html}/
-POST /api/document-permissions/
-PATCH /api/document-permissions/`<id>`{=html}/
+GET /api/document-permissions/?document=`<id>`{=html}\
+POST /api/document-permissions/\
+PATCH /api/document-permissions/`<id>`{=html}/\
 DELETE /api/document-permissions/`<id>`{=html}/
 
 ------------------------------------------------------------------------
 
 # 🧪 Проверка 401 / 403
 
--   Нет токена → 401
--   Есть токен, но нет прав → 403
--   Есть ACL с нужными правами → 200
+-   Нет токена → **401**
+-   Есть токен, но нет прав → **403**
+-   Есть ACL с нужными правами → **200**
 
 ------------------------------------------------------------------------
 
@@ -162,7 +176,7 @@ DELETE /api/document-permissions/`<id>`{=html}/
 
 -   Python 3.12
 -   Django 6
--   DRF
+-   Django REST Framework
 -   PostgreSQL 16
 -   Docker / Docker Compose
 
@@ -170,11 +184,11 @@ DELETE /api/document-permissions/`<id>`{=html}/
 
 # 📦 Особенности реализации
 
--   JWT access токен stateless
+-   JWT access токен --- stateless
 -   Refresh токены хранятся в БД
 -   Logout ревокает refresh токен
--   Мягкое удаление пользователя через is_active
--   ACL реализован через отдельную таблицу DocumentPermission
+-   Мягкое удаление пользователя через `is_active`
+-   ACL реализован через таблицу `DocumentPermission`
 
 ------------------------------------------------------------------------
 
@@ -182,9 +196,9 @@ DELETE /api/document-permissions/`<id>`{=html}/
 
 Проект демонстрирует:
 
-✔ корректную реализацию аутентификации
-✔ разграничение доступа 401 / 403
-✔ object-level ACL
-✔ админское управление правами
-✔ docker-развертывание
+✔ корректную реализацию аутентификации\
+✔ разграничение доступа 401 / 403\
+✔ object-level ACL\
+✔ админское управление правами\
+✔ docker-развертывание\
 ✔ тестовые данные для демонстрации
