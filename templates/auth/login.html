@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h1>Вход</h1>
+  <div class="sub">Введи email и пароль, чтобы продолжить.</div>
+
+  <div class="row">
+    <label>Email</label>
+    <input id="email" type="email" placeholder="test@example.com" autocomplete="email" />
+  </div>
+
+  <div class="row">
+    <label>Пароль</label>
+    <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+  </div>
+
+  <div class="btnrow">
+    <button id="btn" type="button">Войти</button>
+    <a class="muted" href="/register/">Нет аккаунта? Регистрация →</a>
+  </div>
+
+  <div class="msg" id="msg"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // refresh хранится в HttpOnly cookie — JS его НЕ читает.
+  // Поэтому здесь сохраняем только access.
+
+  const msg = document.getElementById("msg");
+
+  // (опционально) если уже есть access — можно сразу в профиль
+  if (getAccess()) {
+    window.location.href = "/profile/";
+  }
+
+  document.getElementById("btn").onclick = async () => {
+    msg.textContent = "";
+
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email) { msg.textContent = "Заполни email."; return; }
+    if (!password) { msg.textContent = "Заполни пароль."; return; }
+
+    // очищаем старый access на всякий случай
+    clearTokens();
+
+    const r = await fetch("/api/login", {
+      method: "POST",
+      credentials: "same-origin", // важно: принять Set-Cookie с refresh
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      msg.textContent = "Ошибка: " + (data.detail || JSON.stringify(data));
+      return;
+    }
+
+    if (!data.access) {
+      msg.textContent = "Ошибка: сервер не вернул access токен.";
+      return;
+    }
+
+    setAccess(data.access);
+    window.location.href = "/profile/";
+  };
+</script>
+{% endblock %}

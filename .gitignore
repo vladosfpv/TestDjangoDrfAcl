@@ -1,0 +1,64 @@
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# macOS
+.DS_Store
+._*
+Thumbs.db
+
+# Virtual environment
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# SQLite (если вдруг)
+*.sqlite3
+
+# Logs
+*.log
+
+# =========================
+# Django
+# =========================
+media/
+staticfiles/
+static/
+
+# Django migrations cache
+**/__pycache__/
+
+# =========================
+# IDE
+# =========================
+.idea/
+.vscode/
+
+# =========================
+# Build / dist
+# =========================
+build/
+dist/
+*.egg-info/
+*.dist-info/
+
+# =========================
+# Docker
+# =========================
+*.pid
+
+# =========================
+# Coverage / testing
+# =========================
+htmlcov/
+.coverage
+.pytest_cache/

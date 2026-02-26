@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card wide">
+  <h1>ACL управления доступом</h1>
+  <div class="sub">Только для администратора. Управление правами пользователей на документы.</div>
+
+  <div id="ui" style="display:none;">
+    <div class="row">
+      <label>Document ID (UUID)</label>
+      <input id="document_id" placeholder="например: a0995237-bdc9-..." />
+    </div>
+
+    <div class="row">
+      <label>User Email</label>
+      <input id="user_email" placeholder="например: user@test.com" />
+    </div>
+
+    <div class="row" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+      <label style="margin:0;">Права:</label>
+      <label style="display:flex; gap:8px; align-items:center; margin:0; color:var(--text); font-size:13px;">
+        <input type="checkbox" id="can_read" checked />
+        read
+      </label>
+      <label style="display:flex; gap:8px; align-items:center; margin:0; color:var(--text); font-size:13px;">
+        <input type="checkbox" id="can_update" />
+        update
+      </label>
+      <label style="display:flex; gap:8px; align-items:center; margin:0; color:var(--text); font-size:13px;">
+        <input type="checkbox" id="can_delete" />
+        delete
+      </label>
+    </div>
+
+    <div class="btnrow">
+      <button id="grant">Выдать/обновить доступ</button>
+      <button id="revoke" class="danger">Забрать доступ</button>
+      <button id="load" class="secondary">Показать правила по документу</button>
+    </div>
+
+    <div class="msg" id="msg" style="display:none;"></div>
+
+    <div style="margin-top:14px;">
+      <div class="sub" style="margin-bottom:8px;">Текущие правила (для указанного документа)</div>
+      <div id="rules" style="display:grid; gap:10px;"></div>
+    </div>
+  </div>
+
+  <div id="forbidden" class="msg" style="display:none;">
+    Forbidden (admin only)
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ui = document.getElementById("ui");
+  const forbidden = document.getElementById("forbidden");
+
+  const msg = document.getElementById("msg");
+  const rules = document.getElementById("rules");
+
+  const docIdEl = document.getElementById("document_id");
+  const userEmailEl = document.getElementById("user_email");
+
+  const canReadEl = document.getElementById("can_read");
+  const canUpdateEl = document.getElementById("can_update");
+  const canDeleteEl = document.getElementById("can_delete");
+
+  function showMsg(text) {
+    msg.style.display = "block";
+    msg.textContent = text;
+  }
+  function clearMsg() {
+    msg.style.display = "none";
+    msg.textContent = "";
+  }
+
+  async function safeJson(res) {
+    try { return await res.json(); } catch { return null; }
+  }
+
+  async function ensureAdminOrRedirect() {
+    const r = await apiFetch("/api/me");
+    if (!r.ok) {
+      window.location.href = "/login/";
+      return false;
+    }
+    const me = await safeJson(r) || {};
+    if (me.role !== "admin") {
+      ui.style.display = "none";
+      forbidden.style.display = "block";
+      return false;
+    }
+    ui.style.display = "block";
+    forbidden.style.display = "none";
+    return true;
+  }
+
+  async function resolveUserIdByEmail(email) {
+    const r = await apiFetch(`/api/users/lookup?email=${encodeURIComponent(email)}`);
+    const data = await safeJson(r);
+    if (!r.ok) return { ok: false, error: data?.detail || "Не удалось найти пользователя" };
+    if (!data?.id) return { ok: false, error: "Неверный ответ lookup" };
+    return { ok: true, userId: data.id, userEmail: data.email || email };
+  }
+
+  async function findRuleId(documentId, userId) {
+    const r = await apiFetch(
+      `/api/document-permissions/?document=${encodeURIComponent(documentId)}&user=${encodeURIComponent(userId)}`
+    );
+    if (!r.ok) return null;
+    const items = await safeJson(r);
+    return Array.isArray(items) && items.length ? items[0].id : null;
+  }
+
+  async function loadRulesForDocument(documentId) {
+    rules.innerHTML = "";
+    const r = await apiFetch(`/api/document-permissions/?document=${encodeURIComponent(documentId)}`);
+    if (!r.ok) {
+      const err = await safeJson(r);
+      showMsg(err?.detail || "Не удалось загрузить правила");
+      return;
+    }
+
+    const items = await safeJson(r);
+    if (!Array.isArray(items) || !items.length) {
+      rules.innerHTML = `<div class="muted">Правил для документа нет.</div>`;
+      return;
+    }
+
+    for (const p of items) {
+      // ✅ хотим email. Если бэк отдаёт user_email — используем его.
+      // Если нет — делаем fallback: покажем user_id.
+      const email = p.user_email || p.email || null;
+
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div>
+          <div class="title">Rule #${p.id}</div>
+          <div class="meta">user: ${email ? email : p.user}</div>
+          <div class="meta">read=${p.can_read} · update=${p.can_update} · delete=${p.can_delete}</div>
+        </div>
+      `;
+      rules.appendChild(el);
+    }
+  }
+
+  document.getElementById("load").onclick = async () => {
+    clearMsg();
+    const documentId = docIdEl.value.trim();
+    if (!documentId) return showMsg("Введите document_id");
+    await loadRulesForDocument(documentId);
+  };
+
+  document.getElementById("grant").onclick = async () => {
+    clearMsg();
+
+    const documentId = docIdEl.value.trim();
+    if (!documentId) return showMsg("Введите document_id");
+
+    const email = userEmailEl.value.trim().toLowerCase();
+    if (!email) return showMsg("Введите user email");
+
+    const resolved = await resolveUserIdByEmail(email);
+    if (!resolved.ok) return showMsg(resolved.error);
+
+    const userId = resolved.userId;
+
+    const payload = {
+      document: documentId,
+      user: userId,
+      can_read: !!canReadEl.checked,
+      can_update: !!canUpdateEl.checked,
+      can_delete: !!canDeleteEl.checked,
+    };
+
+    const existingId = await findRuleId(documentId, userId);
+
+    let r;
+    if (existingId) {
+      r = await apiFetch(`/api/document-permissions/${existingId}/`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+    } else {
+      r = await apiFetch("/api/document-permissions/", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    }
+
+    const data = await safeJson(r);
+    if (!r.ok) {
+      showMsg(data?.detail || JSON.stringify(data) || "Ошибка сохранения правила");
+      return;
+    }
+
+    showMsg(existingId ? "Права обновлены ✅" : "Права выданы ✅");
+    await loadRulesForDocument(documentId);
+  };
+
+  document.getElementById("revoke").onclick = async () => {
+    clearMsg();
+
+    const documentId = docIdEl.value.trim();
+    if (!documentId) return showMsg("Введите document_id");
+
+    const email = userEmailEl.value.trim().toLowerCase();
+    if (!email) return showMsg("Введите user email");
+
+    const resolved = await resolveUserIdByEmail(email);
+    if (!resolved.ok) return showMsg(resolved.error);
+
+    const userId = resolved.userId;
+
+    const existingId = await findRuleId(documentId, userId);
+    if (!existingId) {
+      showMsg("Правило не найдено — нечего удалять.");
+      return;
+    }
+
+    const r = await apiFetch(`/api/document-permissions/${existingId}/`, { method: "DELETE" });
+    if (!r.ok) {
+      const err = await safeJson(r);
+      showMsg(err?.detail || "Ошибка удаления правила");
+      return;
+    }
+
+    showMsg("Доступ отозван ✅");
+    await loadRulesForDocument(documentId);
+  };
+
+  (async () => {
+    const ok = await ensureAdminOrRedirect();
+    if (!ok) return;
+  })();
+</script>
+{% endblock %}

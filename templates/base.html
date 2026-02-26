@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title|default:"TestEx" }}</title>
+<style>
+  :root{
+    --bg:#0b1220;
+    --card:#0f1b2e;
+    --card2:#0c1728;
+    --text:#e8eefc;
+    --muted:#a7b3cc;
+    --line:rgba(255,255,255,.10);
+    --accent:#6aa6ff;
+    --accent2:#7c5cff;
+    --danger:#ff5c7a;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    background: radial-gradient(900px 600px at 10% 0%, rgba(106,166,255,.15), transparent 60%),
+                radial-gradient(900px 600px at 90% 20%, rgba(124,92,255,.14), transparent 55%),
+                var(--bg);
+    color:var(--text);
+    min-height:100vh;
+  }
+
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .wrap{
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 28px 16px 56px;
+  }
+
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom: 18px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-weight:700;
+    letter-spacing:.2px;
+  }
+  .dot{
+    width:10px;height:10px;border-radius:999px;
+    background: linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow: 0 0 18px rgba(106,166,255,.35);
+  }
+
+  .card{
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 22px 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(0,0,0,.35);
+    backdrop-filter: blur(8px);
+  }
+
+  h1{
+    font-size: 22px;
+    margin: 0 0 14px;
+  }
+  .sub{
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: -6px;
+    margin-bottom: 14px;
+  }
+
+  .row{ margin: 12px 0; }
+  label{
+    display:block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input{
+    width:100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(12, 23, 40, .75);
+    color: var(--text);
+    outline:none;
+  }
+  input:focus{
+    border-color: rgba(106,166,255,.65);
+    box-shadow: 0 0 0 3px rgba(106,166,255,.18);
+  }
+  input[disabled]{
+    opacity:.85;
+    cursor:not-allowed;
+  }
+
+  .btnrow{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top: 14px;
+  }
+
+  button{
+    border: 0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: linear-gradient(135deg, rgba(106,166,255,.95), rgba(124,92,255,.95));
+    color: #081326;
+    font-weight: 700;
+    cursor:pointer;
+    transition: transform .05s ease;
+  }
+  button:active{ transform: translateY(1px); }
+  button.secondary{
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font-weight: 600;
+  }
+  button.danger{
+    background: rgba(255,92,122,.12);
+    border: 1px solid rgba(255,92,122,.35);
+    color: #ffd5dd;
+    font-weight: 700;
+  }
+  button:disabled{
+    opacity:.55;
+    cursor:not-allowed;
+    transform:none;
+  }
+
+  .msg{
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.04);
+    color: var(--text);
+    font-size: 13px;
+    white-space: pre-wrap;
+  }
+
+  .muted{
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 12px;
+    line-height: 1.4;
+  }
+
+  .fieldline{
+    display:grid;
+    grid-template-columns: 110px 1fr auto auto;
+    gap: 8px;
+    align-items:center;
+  }
+  @media (max-width:760px){
+    .topbar{flex-direction:column; align-items:flex-start;}
+    .tabs{width:100%;}
+  }
+
+  @media (max-width:560px){
+    .fieldline{ grid-template-columns: 1fr; }
+    .fieldline label{ margin:0; }
+  }
+
+  .main{ padding-top: 6px; }
+
+  /* tabs */
+  .tabs{
+    display:flex; align-items:center; gap:8px;
+    flex-wrap:wrap;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px;
+  }
+  .tab{
+    display:inline-flex; align-items:center; gap:8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1;
+    text-decoration:none;
+    border: 1px solid transparent;
+    opacity: .9;
+  }
+  .tab:hover{ opacity:1; text-decoration:none; border-color: rgba(255,255,255,.10); background: rgba(255,255,255,.04); }
+  .tab.active{
+    background: linear-gradient(135deg, rgba(106,166,255,.22), rgba(124,92,255,.18));
+    border-color: rgba(106,166,255,.35);
+    box-shadow: 0 10px 25px rgba(0,0,0,.25);
+    opacity: 1;
+  }
+
+  /* cards */
+  .card.wide{ max-width: 720px; }
+  .card.full{ max-width: 920px; }
+
+  /* textarea */
+  textarea.textarea{
+    width:100%;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(12, 23, 40, .75);
+    color: var(--text);
+    outline:none;
+    resize: vertical;
+  }
+  textarea.textarea:focus{
+    border-color: rgba(106,166,255,.65);
+    box-shadow: 0 0 0 3px rgba(106,166,255,.18);
+  }
+
+  /* list items */
+  .item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding: 12px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.03);
+  }
+  .item:hover{ background: rgba(255,255,255,.05); }
+  .item .title{
+    font-weight: 700;
+    letter-spacing:.1px;
+  }
+  .item .meta{
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+
+  .pill{
+    display:inline-flex; align-items:center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,.04);
+    color: var(--text);
+    font-size: 12px;
+    white-space:nowrap;
+  }
+  .pill.ok{ border-color: rgba(106,166,255,.35); background: rgba(106,166,255,.10); }
+  .pill.no{ border-color: rgba(255,92,122,.35); background: rgba(255,92,122,.10); color:#ffd5dd; }
+
+  /* table */
+  table.table{
+    width:100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow:hidden;
+    border-radius: 14px;
+    border:1px solid var(--line);
+    background: rgba(255,255,255,.03);
+  }
+  .table th, .table td{
+    text-align:left;
+    padding: 10px 12px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .table th{
+    color: var(--muted);
+    font-weight: 600;
+    background: rgba(255,255,255,.03);
+  }
+  .table tr:last-child td{ border-bottom:0; }
+
+  /* checkbox */
+  input[type="checkbox"]{
+    width: 16px; height: 16px;
+    accent-color: #6aa6ff;
+  }
+
+  /* footer */
+  .footer{
+    margin-top: 18px;
+    padding: 14px 4px 0;
+    border-top: 1px solid rgba(255,255,255,.06);
+  }
+
+</style>
+</head>
+<body>
+  
+  <div class="wrap">
+    <header class="topbar">
+      <nav class="tabs" aria-label="Навигация">
+        <a class="tab" href="/register/">Регистрация</a>
+        <a class="tab" href="/login/">Вход</a>
+        <a class="tab" href="/profile/">Профиль</a>
+        <a class="tab" href="/documents/">Документы</a>
+        <a class="tab" href="/documents/acl/">ACL</a>
+      </nav>
+    </header>
+
+    <main class="main">
+</main>
+  </div>
+
+
+  {% block content %}{% endblock %}
+
+<script>
+  function setAccess(token) { localStorage.setItem("access", token); }
+  function getAccess() { return localStorage.getItem("access"); }
+  function clearAccess() { localStorage.removeItem("access"); }
+  function clearTokens() { clearAccess(); }
+
+  // защита от параллельных refresh
+  let refreshInFlight = null;
+  let refreshFailedHard = false;
+
+  async function tryRefreshAccess() {
+    if (refreshFailedHard) return false;
+    if (refreshInFlight) return refreshInFlight;
+
+    refreshInFlight = (async () => {
+      const r = await fetch("/api/refresh", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+
+      const data = await r.json().catch(() => ({}));
+
+      if (!r.ok || !data.access) {
+        refreshFailedHard = true;
+        return false;
+      }
+
+      setAccess(data.access);
+      return true;
+    })();
+
+    const ok = await refreshInFlight;
+    refreshInFlight = null;
+    return ok;
+  }
+
+  function logoutHard() {
+    clearTokens();
+    refreshFailedHard = true;
+    window.location.href = "/login/";
+  }
+
+  async function apiFetch(url, options = {}) {
+    const opts = { ...options };
+    opts.headers = { ...(opts.headers || {}) };
+
+    const access = getAccess();
+    if (access) opts.headers["Authorization"] = "Bearer " + access;
+
+    if (!(opts.body instanceof FormData) && opts.body && !opts.headers["Content-Type"]) {
+      opts.headers["Content-Type"] = "application/json";
+    }
+
+    // для запросов, где нужны cookie (refresh/logout) — можно всегда включить same-origin, не мешает
+    if (!opts.credentials) opts.credentials = "same-origin";
+
+    let r = await fetch(url, opts);
+
+    if (r.status === 401) {
+      const ok = await tryRefreshAccess();
+      if (!ok) {
+        //logoutHard();
+        return r;
+      }
+      // повторяем 1 раз с новым access
+      const newAccess = getAccess();
+      opts.headers["Authorization"] = "Bearer " + newAccess;
+      r = await fetch(url, opts);
+    }
+
+    return r;
+  }
+</script>
+
+  {% block scripts %}{% endblock %}
+
+<script>
+  // подсветка текущего пункта меню
+  (function(){
+    const path = window.location.pathname || "";
+    const links = document.querySelectorAll(".tabs .tab");
+    let best = null;
+    for (const a of links){
+      const href = a.getAttribute("href") || "";
+      if (href === "/" && path === "/") best = a;
+      if (href !== "/" && path.startsWith(href)) best = a;
+    }
+    if (!best && links.length) best = links[0];
+    if (best) best.classList.add("active");
+  })();
+</script>
+
+</body>
+</html>

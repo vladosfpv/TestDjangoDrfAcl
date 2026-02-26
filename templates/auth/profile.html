@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card wide">
+  <h1>Профиль</h1>
+  <div class="sub">Данные аккаунта. Можно редактировать по одному полю.</div>
+
+  <!-- Блок "нет доступа" -->
+  <div id="noAccess" class="msg" style="margin-top:12px; display:none;">
+    Пожалуйста, выполните вход.
+    <div class="btnrow" style="margin-top:10px;">
+      <button type="button" class="secondary" onclick="window.location.href='/login/'">Перейти к логину</button>
+    </div>
+  </div>
+
+  <!-- Контейнер с контентом профиля -->
+  <div id="profileUI">
+    <div class="btnrow">
+      <div class="row" style="margin-top:10px;">
+        <label>Роль</label>
+        <input id="role" type="text" disabled />
+      </div>
+      <button id="load" type="button" class="secondary">Обновить</button>
+      <button id="logout" type="button" class="secondary">Выйти</button>
+      <button id="delete" type="button" class="danger">Удалить аккаунт</button>
+
+    </div>
+
+    <div style="margin-top:14px; display:grid; gap:10px;">
+      <div class="fieldline">
+        <label>Фамилия</label>
+        <input id="last_name" type="text" disabled />
+        <button id="edit_last_name" type="button" class="secondary">Изменить</button>
+        <button id="save_last_name" type="button" disabled>Сохранить</button>
+      </div>
+
+      <div class="fieldline">
+        <label>Имя</label>
+        <input id="first_name" type="text" disabled />
+        <button id="edit_first_name" type="button" class="secondary">Изменить</button>
+        <button id="save_first_name" type="button" disabled>Сохранить</button>
+      </div>
+
+      <div class="fieldline">
+        <label>Отчество</label>
+        <input id="middle_name" type="text" disabled />
+        <button id="edit_middle_name" type="button" class="secondary">Изменить</button>
+        <button id="save_middle_name" type="button" disabled>Сохранить</button>
+      </div>
+
+      <div class="fieldline">
+        <label>Email</label>
+        <input id="email" type="email" disabled />
+        <button id="edit_email" type="button" class="secondary">Изменить</button>
+        <button id="save_email" type="button" disabled>Сохранить</button>
+      </div>
+    </div>
+
+    <div class="msg" id="msg" style="margin-top:12px;"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const msg = document.getElementById("msg");
+  const profileUI = document.getElementById("profileUI");
+  const noAccess = document.getElementById("noAccess");
+
+  function renderAccessState() {
+    const hasAccess = !!getAccess();
+    profileUI.style.display = hasAccess ? "" : "none";
+    noAccess.style.display = hasAccess ? "none" : "";
+    if (!hasAccess) msg.textContent = "";
+    return hasAccess;
+  }
+
+  function showError(data, fallbackPrefix = "Ошибка") {
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      if (data.detail) return `${fallbackPrefix}: ${data.detail}`;
+      const entries = Object.entries(data);
+      if (entries.length) {
+        return (
+          fallbackPrefix +
+          ": " +
+          entries
+            .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
+            .join(" | ")
+        );
+      }
+    }
+    try {
+      return fallbackPrefix + ": " + JSON.stringify(data);
+    } catch {
+      return fallbackPrefix + ": " + String(data);
+    }
+  }
+
+  function bindField(fieldId, apiKey) {
+    const input = document.getElementById(fieldId);
+    const editBtn = document.getElementById("edit_" + fieldId);
+    const saveBtn = document.getElementById("save_" + fieldId);
+
+    let original = "";
+
+    editBtn.onclick = () => {
+      msg.textContent = "";
+      original = input.value;
+      input.disabled = false;
+      input.focus();
+      saveBtn.disabled = false;
+      editBtn.disabled = true;
+    };
+
+    saveBtn.onclick = async () => {
+      msg.textContent = "";
+
+      // Если access отсутствует — показываем блок входа
+      if (!renderAccessState()) return;
+
+      const payload = {};
+      payload[apiKey] = input.value.trim();
+
+      const r = await apiFetch("/api/me", {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+
+      const data = await r.json().catch(() => ({}));
+
+      if (!r.ok) {
+        msg.textContent = showError(data);
+        input.value = original;
+      } else {
+        if (data && data[apiKey] !== undefined) input.value = data[apiKey];
+        msg.textContent = "Сохранено: " + apiKey;
+      }
+
+      input.disabled = true;
+      saveBtn.disabled = true;
+      editBtn.disabled = false;
+    };
+  }
+
+  async function loadProfile() {
+    if (!renderAccessState()) return;
+
+    msg.textContent = "";
+
+    const r = await apiFetch("/api/me", { method: "GET" });
+    const data = await r.json().catch(() => ({}));
+
+    if (!r.ok) {
+      msg.textContent = showError(data);
+      return;
+    }
+
+    document.getElementById("last_name").value = data.last_name || "";
+    document.getElementById("first_name").value = data.first_name || "";
+    document.getElementById("middle_name").value = data.middle_name || "";
+    document.getElementById("email").value = data.email || "";
+    document.getElementById("role").value = data.role || "";
+
+    msg.textContent = "Профиль загружен";
+  }
+
+  document.getElementById("load").onclick = loadProfile;
+
+  document.getElementById("logout").onclick = async () => {
+  msg.textContent = "";
+
+  try {
+    await fetch("/api/logout", {
+      method: "POST",
+      credentials: "include",         // важно: отправить refresh cookie
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({})            // можно и без body, но так проще
+    }).catch(() => {});
+  } finally {
+    clearTokens(); // чистим только access (refresh в cookie удалит сервер)
+    window.location.href = "/login/";
+  }
+  };
+
+  document.getElementById("delete").onclick = async () => {
+    msg.textContent = "";
+    if (!confirm("Точно удалить аккаунт?")) return;
+
+    if (!renderAccessState()) return;
+
+    const r = await apiFetch("/api/me", { method: "DELETE" });
+    const data = await r.json().catch(() => ({}));
+
+    if (!r.ok) {
+      msg.textContent = showError(data);
+      return;
+    }
+
+    clearTokens();
+    window.location.href = "/login/";
+  };
+
+  // Привязки полей
+  bindField("last_name", "last_name");
+  bindField("first_name", "first_name");
+  bindField("middle_name", "middle_name");
+  bindField("email", "email");
+
+  // Автозагрузка профиля
+  if (renderAccessState()) {
+    loadProfile();
+  }
+</script>
+{% endblock %}
